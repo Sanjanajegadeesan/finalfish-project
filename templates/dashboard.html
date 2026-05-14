@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dashboard — iFish</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+<nav class="navbar">
+  <a href="/" class="navbar-brand">
+    <div class="logo-icon">🐟</div>
+    <span>i<em>Fish</em></span>
+  </a>
+  <ul class="nav-links">
+    <li><a href="/">🏠 <span>Home</span></a></li>
+    <li><a href="/history">📋 <span>History</span></a></li>
+    <li><a href="/dashboard" class="active">📊 <span>Dashboard</span></a></li>
+  </ul>
+</nav>
+
+<div class="page-wrapper">
+
+  <div class="page-header">
+    <h2>Dashboard</h2>
+    <p>Overview of all fish health analyses and disease trends</p>
+  </div>
+
+  <!-- Stat cards -->
+  <div class="stats-grid">
+    <div class="stat-card">
+      <span class="sc-icon">🔬</span>
+      <span class="sc-num">{{ total }}</span>
+      <div class="sc-label">Total Analyses</div>
+    </div>
+    <div class="stat-card">
+      <span class="sc-icon">✅</span>
+      <span class="sc-num" style="color:var(--green)">{{ healthy }}</span>
+      <div class="sc-label">Healthy Fish</div>
+    </div>
+    <div class="stat-card">
+      <span class="sc-icon">⚠️</span>
+      <span class="sc-num" style="color:var(--red)">{{ unhealthy }}</span>
+      <div class="sc-label">Unhealthy Fish</div>
+    </div>
+    <div class="stat-card">
+      <span class="sc-icon">🦠</span>
+      <span class="sc-num" style="color:var(--yellow)">{{ disease_count }}</span>
+      <div class="sc-label">Unique Diseases</div>
+    </div>
+  </div>
+
+  <!-- Charts row -->
+  <div class="chart-row">
+
+    <!-- Donut chart -->
+    <div class="chart-card">
+      <h3>Health Distribution</h3>
+      <div class="donut-wrap">
+        <svg class="donut" viewBox="0 0 120 120">
+          <circle cx="60" cy="60" r="50" fill="none" stroke="var(--bg2)" stroke-width="18"/>
+          {% set healthy_pct = (healthy / total * 314) if total > 0 else 0 %}
+          {% set unhealthy_pct = (unhealthy / total * 314) if total > 0 else 0 %}
+          <!-- Healthy arc -->
+          <circle cx="60" cy="60" r="50" fill="none"
+                  stroke="var(--green)" stroke-width="18"
+                  stroke-dasharray="{{ healthy_pct }} 314"
+                  stroke-dashoffset="78.5"
+                  stroke-linecap="round"
+                  id="arc-healthy"
+                  style="transition: stroke-dasharray 1.2s cubic-bezier(0.16,1,0.3,1)"/>
+          <!-- Unhealthy arc -->
+          <circle cx="60" cy="60" r="50" fill="none"
+                  stroke="var(--red)" stroke-width="18"
+                  stroke-dasharray="{{ unhealthy_pct }} 314"
+                  stroke-dashoffset="{{ 78.5 - healthy_pct }}"
+                  stroke-linecap="round"
+                  id="arc-unhealthy"
+                  style="transition: stroke-dasharray 1.2s cubic-bezier(0.16,1,0.3,1)"/>
+          <text x="60" y="56" text-anchor="middle" fill="var(--text)"
+                font-family="Playfair Display" font-size="18" font-weight="700">{{ total }}</text>
+          <text x="60" y="72" text-anchor="middle" fill="var(--text3)"
+                font-family="DM Sans" font-size="9">Total</text>
+        </svg>
+        <div class="donut-legend">
+          <div class="legend-item">
+            <div class="legend-dot" style="background:var(--green)"></div>
+            Healthy — {{ healthy }} ({{ ((healthy/total*100)|round(1)) if total > 0 else 0 }}%)
+          </div>
+          <div class="legend-item">
+            <div class="legend-dot" style="background:var(--red)"></div>
+            Unhealthy — {{ unhealthy }} ({{ ((unhealthy/total*100)|round(1)) if total > 0 else 0 }}%)
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Disease bar chart -->
+    <div class="chart-card">
+      <h3>Top Diseases Detected</h3>
+      {% if disease_stats %}
+        <div class="bar-chart" id="bar-chart">
+          {% set max_count = disease_stats[0][1] if disease_stats else 1 %}
+          {% for disease, count in disease_stats[:6] %}
+          <div class="bar-row">
+            <div class="bar-label" title="{{ disease }}">{{ disease }}</div>
+            <div class="bar-track">
+              <div class="bar-fill" data-width="{{ (count / max_count * 100)|round(1) }}"
+                   style="width:0%"></div>
+            </div>
+            <div class="bar-val">{{ count }}</div>
+          </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div style="text-align:center;padding:30px;color:var(--text3);">
+          <span style="font-size:2rem;display:block;margin-bottom:8px;">📊</span>
+          No disease data yet
+        </div>
+      {% endif %}
+    </div>
+
+  </div>
+
+  <!-- Recent analyses table -->
+  <div class="table-card">
+    <div style="padding:16px 20px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;">
+      <h3 style="font-size:0.9rem;font-weight:600;color:var(--text);">Recent Analyses</h3>
+      <a href="/history" class="btn btn-outline btn-sm">View All →</a>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Fish Image</th>
+          <th>Status</th>
+          <th>Disease</th>
+          <th>Lifespan</th>
+          <th>Date</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% if recent %}
+          {% for r in recent %}
+          <tr>
+            <td style="color:var(--text3)">{{ r.id }}</td>
+            <td>
+              <img src="/{{ r.image_path }}" alt="fish"
+                   style="width:48px;height:36px;object-fit:cover;border-radius:6px;border:1px solid var(--border);"
+                   onerror="this.style.display='none'">
+            </td>
+            <td>
+              <span class="mini-badge {{ 'healthy' if r.status == 'Healthy' else 'unhealthy' }}">
+                {{ r.status }}
+              </span>
+            </td>
+            <td>{{ r.disease if r.disease and r.disease != 'None' else '—' }}</td>
+            <td>{{ r.lifespan or '—' }}</td>
+            <td style="color:var(--text3)">
+              {{ r.timestamp.strftime('%d %b %Y') if r.timestamp else '—' }}
+            </td>
+          </tr>
+          {% endfor %}
+        {% else %}
+          <tr>
+            <td colspan="6" style="text-align:center;padding:32px;color:var(--text3);">
+              No analyses yet. <a href="/" style="color:var(--accent);">Start analyzing →</a>
+            </td>
+          </tr>
+        {% endif %}
+      </tbody>
+    </table>
+  </div>
+
+</div>
+
+<script>
+  // Animate bar chart fills
+  window.addEventListener('load', () => {
+    setTimeout(() => {
+      document.querySelectorAll('.bar-fill').forEach(bar => {
+        bar.style.width = bar.dataset.width + '%';
+      });
+    }, 400);
+  });
+</script>
+</body>
+</html>

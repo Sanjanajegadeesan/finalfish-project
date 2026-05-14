@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>iFish — AI Fish Disease Prediction</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+<!-- Navbar -->
+<nav class="navbar">
+  <a href="/" class="navbar-brand">
+    <div class="logo-icon">🐟</div>
+    <span>i<em>Fish</em></span>
+  </a>
+  <ul class="nav-links">
+    <li><a href="/" class="active">🏠 <span>Home</span></a></li>
+    <li><a href="/history">📋 <span>History</span></a></li>
+    <li><a href="/dashboard">📊 <span>Dashboard</span></a></li>
+  </ul>
+</nav>
+
+<div class="page-wrapper">
+
+  <!-- Hero -->
+  <div class="hero">
+    <div class="hero-badge">🔬 AI-Powered Aquatic Health Analysis</div>
+    <h1>Detect Fish Diseases<br>with <span class="accent">Precision AI</span></h1>
+    <p>Upload a clear photo of your fish and get instant disease diagnosis, treatment recommendations, and health insights.</p>
+
+    <div class="stats-row">
+      <div class="stat-item">
+        <span class="stat-num">9+</span>
+        <div class="stat-label">Diseases Detected</div>
+      </div>
+      <div class="stat-item">
+        <span class="stat-num">95%</span>
+        <div class="stat-label">Accuracy</div>
+      </div>
+      <div class="stat-item">
+        <span class="stat-num">&lt;3s</span>
+        <div class="stat-label">Analysis Time</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Upload Card -->
+  <form action="{{ url_for('predict') }}" method="POST" enctype="multipart/form-data" id="predict-form">
+    <div class="upload-card">
+
+      <!-- Mode tabs -->
+      <div class="mode-tabs">
+        <button type="button" class="mode-tab active" onclick="switchMode('image')">
+          📁 Upload Image
+        </button>
+        <button type="button" class="mode-tab" onclick="switchMode('camera')">
+          📷 Live Camera
+        </button>
+      </div>
+
+      <input type="hidden" name="mode" id="mode-input" value="image">
+
+      <!-- Image upload panel -->
+      <div id="image-panel">
+        <div class="dropzone" id="dropzone">
+          <input type="file" name="image" id="file-input" accept="image/*" onchange="previewImage(this)">
+          <span class="dropzone-icon">🐠</span>
+          <h3>Drop your fish photo here</h3>
+          <p>or <span>click to browse</span> — PNG, JPG, JPEG, BMP</p>
+          <img id="img-preview" src="" alt="Preview">
+        </div>
+      </div>
+
+      <!-- Camera panel -->
+      <div id="camera-panel" class="camera-panel">
+        <video id="camera-feed" autoplay playsinline></video>
+        <canvas id="camera-canvas" style="display:none;"></canvas>
+        <input type="hidden" name="camera_data" id="camera-data">
+        <button type="button" class="btn btn-outline cam-btn" onclick="capturePhoto()">
+          📸 Capture Photo
+        </button>
+        <div id="cam-preview-wrap" style="display:none; margin-top:12px;">
+          <img id="cam-preview" style="width:100%;border-radius:10px;border:1px solid var(--border2);">
+          <p style="font-size:0.78rem;color:var(--green);margin-top:8px;text-align:center;">✓ Photo captured — ready to analyze</p>
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-primary" id="submit-btn" onclick="handleSubmit(this)">
+        🔬 Analyze Fish Health
+      </button>
+    </div>
+  </form>
+
+  <!-- Feature cards -->
+  <div class="features-row">
+    <div class="feature-card">
+      <span class="f-icon">🧬</span>
+      <h4>Deep Analysis</h4>
+      <p>Multi-layer CV disease detection using texture, color & shape</p>
+    </div>
+    <div class="feature-card">
+      <span class="f-icon">💊</span>
+      <h4>Treatment Plan</h4>
+      <p>Step-by-step treatment & feeding recommendations per disease</p>
+    </div>
+    <div class="feature-card">
+      <span class="f-icon">📈</span>
+      <h4>History & Stats</h4>
+      <p>Track all predictions and monitor your fish health over time</p>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  // ── Mode switching ────────────────────────────────────────────
+  let stream = null;
+
+  function switchMode(mode) {
+    document.getElementById('mode-input').value = mode;
+    document.querySelectorAll('.mode-tab').forEach(t => t.classList.remove('active'));
+    event.target.classList.add('active');
+
+    if (mode === 'image') {
+      document.getElementById('image-panel').style.display = 'block';
+      document.getElementById('camera-panel').style.display = 'none';
+      stopCamera();
+    } else {
+      document.getElementById('image-panel').style.display = 'none';
+      document.getElementById('camera-panel').style.display = 'block';
+      startCamera();
+    }
+  }
+
+  async function startCamera() {
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ video: true });
+      document.getElementById('camera-feed').srcObject = stream;
+    } catch (e) {
+      alert('Cannot access camera: ' + e.message);
+      switchMode('image');
+    }
+  }
+
+  function stopCamera() {
+    if (stream) {
+      stream.getTracks().forEach(t => t.stop());
+      stream = null;
+    }
+  }
+
+  function capturePhoto() {
+    const video = document.getElementById('camera-feed');
+    const canvas = document.getElementById('camera-canvas');
+    canvas.width  = video.videoWidth;
+    canvas.height = video.videoHeight;
+    canvas.getContext('2d').drawImage(video, 0, 0);
+    const dataUrl = canvas.toDataURL('image/jpeg', 0.9);
+    document.getElementById('camera-data').value = dataUrl;
+    document.getElementById('cam-preview').src = dataUrl;
+    document.getElementById('cam-preview-wrap').style.display = 'block';
+  }
+
+  // ── Image preview ─────────────────────────────────────────────
+  function previewImage(input) {
+    const preview = document.getElementById('img-preview');
+    const dropzone = document.getElementById('dropzone');
+    if (input.files && input.files[0]) {
+      const reader = new FileReader();
+      reader.onload = e => {
+        preview.src = e.target.result;
+        preview.style.display = 'block';
+        dropzone.querySelector('h3').textContent = input.files[0].name;
+        dropzone.querySelector('p').style.display = 'none';
+        dropzone.querySelector('.dropzone-icon').style.display = 'none';
+      };
+      reader.readAsDataURL(input.files[0]);
+    }
+  }
+
+  // ── Drag & drop ───────────────────────────────────────────────
+  const dz = document.getElementById('dropzone');
+  dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('dragover'); });
+  dz.addEventListener('dragleave', () => dz.classList.remove('dragover'));
+  dz.addEventListener('drop', e => {
+    e.preventDefault();
+    dz.classList.remove('dragover');
+    const file = e.dataTransfer.files[0];
+    if (file) {
+      document.getElementById('file-input').files = e.dataTransfer.files;
+      previewImage(document.getElementById('file-input'));
+    }
+  });
+
+  // ── Submit loading state ──────────────────────────────────────
+  function handleSubmit(btn) {
+    setTimeout(() => {
+      btn.textContent = 'Analyzing...';
+      btn.classList.add('loading');
+    }, 100);
+  }
+</script>
+</body>
+</html>

@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>History — iFish</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+<nav class="navbar">
+  <a href="/" class="navbar-brand">
+    <div class="logo-icon">🐟</div>
+    <span>i<em>Fish</em></span>
+  </a>
+  <ul class="nav-links">
+    <li><a href="/">🏠 <span>Home</span></a></li>
+    <li><a href="/history" class="active">📋 <span>History</span></a></li>
+    <li><a href="/dashboard">📊 <span>Dashboard</span></a></li>
+  </ul>
+</nav>
+
+<div class="page-wrapper">
+
+  <div class="page-header">
+    <h2>Prediction History</h2>
+    <p>All your past fish health analyses — click any card to view full details</p>
+  </div>
+
+  <!-- Filter bar -->
+  <div class="filter-bar">
+    <div class="search-box">
+      <span class="search-icon">🔍</span>
+      <input type="text" id="search-input" placeholder="Search by disease or status..." oninput="filterCards()">
+    </div>
+    <select class="filter-select" id="status-filter" onchange="filterCards()">
+      <option value="all">All Status</option>
+      <option value="healthy">Healthy</option>
+      <option value="unhealthy">Unhealthy</option>
+    </select>
+    <a href="/history/clear" class="btn btn-outline btn-sm"
+       onclick="return confirm('Clear all history?')">🗑️ Clear All</a>
+  </div>
+
+  <!-- Grid -->
+  <div class="history-grid" id="history-grid">
+    {% if records %}
+      {% for r in records %}
+      <div class="history-card-wrap"
+           data-status="{{ r.status|lower }}"
+           data-disease="{{ (r.disease or '')|lower }}"
+           data-search="{{ r.status|lower }} {{ (r.disease or '')|lower }}">
+        <div class="history-card" onclick="openModal({{ r.id }})">
+          <img src="/{{ r.image_path }}"
+               alt="Fish {{ r.id }}"
+               onerror="this.src='https://via.placeholder.com/280x160/0a1628/38bdf8?text=No+Image'">
+          <div class="hc-body">
+            <div class="hc-top">
+              <div class="hc-disease">
+                {{ r.disease if r.disease and r.disease != 'None' else 'No Disease' }}
+              </div>
+              <span class="mini-badge {{ 'healthy' if r.status == 'Healthy' else 'unhealthy' }}">
+                {{ r.status }}
+              </span>
+            </div>
+            <div class="hc-date">
+              🕐 {{ r.timestamp.strftime('%d %b %Y, %I:%M %p') if r.timestamp else 'Unknown' }}
+            </div>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    {% else %}
+      <div class="empty-state">
+        <span class="empty-icon">🐠</span>
+        <h3>No predictions yet</h3>
+        <p>Upload a fish photo to get started with your first analysis.</p>
+        <a href="/" class="btn btn-primary" style="max-width:200px;">Start Analyzing</a>
+      </div>
+    {% endif %}
+  </div>
+
+</div>
+
+<!-- Modal -->
+<div class="modal-overlay" id="modal-overlay" onclick="closeModalOutside(event)">
+  <div class="modal" id="modal">
+    <div class="modal-top">
+      <h3>🐟 Fish Health Detail</h3>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body" id="modal-body">
+      <div style="grid-column:1/-1;text-align:center;padding:40px;color:var(--text3);">Loading...</div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ── Search & filter ────────────────────────────────────────────
+  function filterCards() {
+    const query  = document.getElementById('search-input').value.toLowerCase();
+    const status = document.getElementById('status-filter').value;
+    document.querySelectorAll('.history-card-wrap').forEach(wrap => {
+      const matchSearch = wrap.dataset.search.includes(query);
+      const matchStatus = status === 'all' || wrap.dataset.status === status;
+      wrap.style.display = (matchSearch && matchStatus) ? 'block' : 'none';
+    });
+  }
+
+  // ── Modal ──────────────────────────────────────────────────────
+  async function openModal(id) {
+    document.getElementById('modal-overlay').classList.add('open');
+    document.getElementById('modal-body').innerHTML =
+      '<div style="grid-column:1/-1;text-align:center;padding:40px;color:var(--text3);">Loading...</div>';
+
+    try {
+      const res  = await fetch(`/history/${id}`);
+      const data = await res.json();
+      renderModal(data);
+    } catch(e) {
+      document.getElementById('modal-body').innerHTML =
+        '<div style="grid-column:1/-1;text-align:center;padding:40px;color:var(--red);">Failed to load details.</div>';
+    }
+  }
+
+  function renderModal(d) {
+    const statusClass = d.status === 'Healthy' ? 'healthy' : 'unhealthy';
+    document.getElementById('modal-body').innerHTML = `
+      <img class="modal-img" src="/${d.image_path}"
+           onerror="this.src='https://via.placeholder.com/200x160/0a1628/38bdf8?text=No+Image'"
+           alt="Fish">
+      <div class="modal-info">
+        <div class="modal-field">
+          <label>Status</label>
+          <p><span class="status-badge ${statusClass}" style="padding:4px 14px;font-size:0.82rem;">
+            ${d.status === 'Healthy' ? '✅' : '⚠️'} ${d.status}
+          </span></p>
+        </div>
+        <div class="modal-field">
+          <label>Disease Detected</label>
+          <p>${d.disease && d.disease !== 'None' ?
+            `<span class="disease-tag">⚠️ ${d.disease}</span>` : 'None — Fish is healthy'}</p>
+        </div>
+        <div class="modal-field">
+          <label>AI Explanation</label>
+          <p>${d.explanation || '—'}</p>
+        </div>
+        <div class="modal-field">
+          <label>Estimated Lifespan</label>
+          <p>${d.lifespan || '—'}</p>
+        </div>
+        <div class="modal-field">
+          <label>Feeding Suggestion</label>
+          <p>${d.feeding || '—'}</p>
+        </div>
+        <div class="modal-field">
+          <label>Analyzed On</label>
+          <p>🕐 ${d.timestamp || '—'}</p>
+        </div>
+      </div>
+    `;
+  }
+
+  function closeModal() {
+    document.getElementById('modal-overlay').classList.remove('open');
+  }
+
+  function closeModalOutside(e) {
+    if (e.target === document.getElementById('modal-overlay')) closeModal();
+  }
+
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+</script>
+</body>
+</html>

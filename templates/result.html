@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Result — iFish</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+<nav class="navbar">
+  <a href="/" class="navbar-brand">
+    <div class="logo-icon">🐟</div>
+    <span>i<em>Fish</em></span>
+  </a>
+  <ul class="nav-links">
+    <li><a href="/">🏠 <span>Home</span></a></li>
+    <li><a href="/history">📋 <span>History</span></a></li>
+    <li><a href="/dashboard">📊 <span>Dashboard</span></a></li>
+  </ul>
+</nav>
+
+<div class="page-wrapper">
+  <div class="result-wrapper">
+
+    <!-- Header -->
+    <div class="result-header">
+      <a href="/">← Back</a>
+      <h2>Analysis Result</h2>
+    </div>
+
+    <div class="result-grid">
+
+      <!-- LEFT -->
+      <div class="result-left">
+
+        <!-- Fish image -->
+        <div class="fish-image-card">
+          <img src="/{{ image_path }}" alt="Analyzed fish">
+          <div class="img-meta">🕐 Analyzed just now</div>
+        </div>
+
+        <!-- Status card -->
+        <div class="status-card">
+          <div class="status-badge {{ 'healthy' if status == 'Healthy' else 'unhealthy' }}">
+            {{ '✅' if status == 'Healthy' else '⚠️' }} {{ status }}
+          </div>
+
+          <div class="conf-row">
+            <span>Confidence</span>
+            <span style="color:var(--accent);font-weight:600;">{{ confidence }}%</span>
+          </div>
+          <div class="conf-bar">
+            <div class="conf-fill {{ 'danger' if status != 'Healthy' else '' }}"
+                 id="conf-fill" style="width:0%"></div>
+          </div>
+
+          <div class="meta-row">
+            <span>Lifespan</span>
+            <strong>{{ lifespan }}</strong>
+          </div>
+          {% if disease %}
+          <div class="meta-row">
+            <span>Disease</span>
+            <strong style="color:var(--yellow)">{{ disease }}</strong>
+          </div>
+          {% endif %}
+        </div>
+
+      </div>
+
+      <!-- RIGHT -->
+      <div class="result-right">
+
+        {% if disease %}
+        <div class="info-card">
+          <div class="info-card-header">
+            <div class="card-icon">🦠</div>
+            <h3>Detected Disease</h3>
+          </div>
+          <div class="info-card-body">
+            <div class="disease-tag">⚠️ {{ disease }}</div>
+            <p>{{ explanation }}</p>
+          </div>
+        </div>
+        {% else %}
+        <div class="info-card">
+          <div class="info-card-header">
+            <div class="card-icon">✨</div>
+            <h3>Health Report</h3>
+          </div>
+          <div class="info-card-body">
+            <p>{{ explanation }}</p>
+          </div>
+        </div>
+        {% endif %}
+
+        <div class="info-card">
+          <div class="info-card-header">
+            <div class="card-icon">🍽️</div>
+            <h3>Feeding Suggestions</h3>
+          </div>
+          <div class="info-card-body">
+            <p>{{ feeding }}</p>
+          </div>
+        </div>
+
+        <div class="info-card">
+          <div class="info-card-header">
+            <div class="card-icon">💊</div>
+            <h3>Treatment Plan</h3>
+          </div>
+          <div class="info-card-body">
+            <pre>{{ treatment }}</pre>
+          </div>
+        </div>
+
+        <div class="info-card">
+          <div class="info-card-header">
+            <div class="card-icon">🏥</div>
+            <h3>Medical Aid</h3>
+          </div>
+          <div class="info-card-body">
+            <pre>{{ medical }}</pre>
+          </div>
+        </div>
+
+        <a href="/" class="btn btn-primary" style="max-width:220px;">🔬 Analyze Another Fish</a>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // Animate confidence bar on load
+  window.addEventListener('load', () => {
+    setTimeout(() => {
+      document.getElementById('conf-fill').style.width = '{{ confidence }}%';
+    }, 300);
+  });
+</script>
+</body>
+</html>

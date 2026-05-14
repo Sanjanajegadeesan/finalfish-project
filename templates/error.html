@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Error — iFish</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+<nav class="navbar">
+  <a href="/" class="navbar-brand">
+    <div class="logo-icon">🐟</div>
+    <span>i<em>Fish</em></span>
+  </a>
+  <ul class="nav-links">
+    <li><a href="/">🏠 <span>Home</span></a></li>
+    <li><a href="/history">📋 <span>History</span></a></li>
+    <li><a href="/dashboard">📊 <span>Dashboard</span></a></li>
+  </ul>
+</nav>
+
+<div class="page-wrapper">
+  <div class="error-page">
+    <div class="error-card">
+      <span class="err-icon">🐡</span>
+      <h2>Detection Failed</h2>
+      <p>{{ message }}</p>
+
+      <div class="tips-box">
+        <h4>📸 Tips for better results</h4>
+        <ul>
+          <li>Make sure the fish fills most of the frame</li>
+          <li>Use good lighting — avoid dark or blurry photos</li>
+          <li>Keep the background simple and uncluttered</li>
+          <li>Capture from the side for best detection</li>
+          <li>Avoid photos with multiple fish overlapping</li>
+        </ul>
+      </div>
+
+      <a href="/" class="btn btn-primary">← Try Again</a>
+    </div>
+  </div>
+</div>
+</body>
+</html>
